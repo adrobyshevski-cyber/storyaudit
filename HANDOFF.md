@@ -673,6 +673,24 @@ PDF — 29 страниц, приложения A–D в landscape.
   корпус не трогает; CLI `scripts/dedupe_sources.py --all [--apply]` (по умолчанию dry-run).
   Применено на проде: skillbox.ru (S01+S02, 94 ссылки) и example.com; бэкап `backups/storyaudit-20261128-011434.dump`;
 - тесты: **175 passed** (+5 `tests/test_source_dedup.py`); фикстура `tests/test_landscape.py`
+- **автозапуск и сторож (2026-11-28).** Планировщик заданий без прав администратора
+  недоступен (`Register-ScheduledTask` → «Отказано в доступе», проверено и для S4U, и для
+  Interactive), поэтому автозапуск сделан через папку Startup: ярлык
+  `StoryAudit.lnk` → `wscript scriptsun-supervisor.vbs` → скрытый `scriptsoot.ps1`.
+  Супервизор поднимает PostgreSQL (только через `Start-Process`), API, воркер и туннель,
+  затем раз в 45 с зовёт `scripts\watchdog.ps1 -Quiet`: тот проверяет `/health/ready`,
+  процесс `app.worker` и cloudflared, убивает лишние коннекторы и перезапускает стек
+  (стоп → старт, защита от шторма — не чаще раза в 90 с). Раз в сутки после 03:30 делает
+  бэкап базы. Проверено: убитый API поднимается за **~60 секунд**, туннель держит один
+  коннектор, `cloudflared` обновлён до `2026.11.2` (старый — `C:\workin\cloudflared-2026.11.0.exe.bak`).
+  Установка/статус/снятие: `scripts\install-autostart.ps1` (`-Status`, `-Uninstall`).
+  Логи: `logs\supervisor.log`, `logs\watchdog.log`, `logs\watchdog-status.json`,
+  `logsootstrap.log`, `logs\watchdog-run.log`;
+- **ограничение автозапуска без админа:** стек поднимается при **входе пользователя в систему**,
+  не при загрузке. Если машина перезагрузится и никто не войдёт — сервис лежит, пока не
+  войдут. С правами админа можно добавить задачи `AtStartup` (S4U) — команды в
+  `scripts\install-autostart.ps1` закомментированы под этот сценарий; окончательное
+  решение — переезд на VPS;
 - **воркер больше не умирает от чужой ошибки (2026-11-28).** Задача обрабатывалась, но
   лог писал `job.agent` уже после `commit`; если строку задачи успел удалить retention или
   `delete_scan`, ленивая загрузка бросала `ObjectDeletedError` и **весь воркер падал** —
