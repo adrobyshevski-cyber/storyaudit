@@ -364,6 +364,9 @@ def test_extra_headers_and_session_placeholder(monkeypatch):
 
 
 def test_provider_reported_cost_is_recorded_and_preferred(monkeypatch):
+    # This test writes usage rows and deletes them; without a test database the
+    # legacy behaviour was to silently use the development one.
+    require_db()
     use_provider(monkeypatch, LLM_PRICE_INPUT_PER_MTOK="100", LLM_PRICE_OUTPUT_PER_MTOK="100")
     recorded: list[dict] = []
 

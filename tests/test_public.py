@@ -110,7 +110,9 @@ def test_origin_check_is_scheme_agnostic_but_blocks_foreign_hosts(db_session):
     assert foreign.status_code == 403
 
 
-def test_unknown_token_shows_friendly_404():
+def test_unknown_token_shows_friendly_404(db_session):
+    # The status page reads the token from the database, so this is an
+    # integration test and must skip without a test database.
     response = client.get("/audit/definitely-not-a-token")
     assert response.status_code == 404
     assert "недействительна" in response.text

@@ -469,7 +469,14 @@ $env:TEST_DATABASE_URL = "postgresql+psycopg://storyaudit:storyaudit@localhost:5
 .venv\Scripts\python.exe -m pytest -q
 ```
 
-Expected result: `150 passed`. PostgreSQL end-to-end tests run when `TEST_DATABASE_URL` is set; otherwise they are skipped. Never run migrations or tests against production data.
+Expected result: `186 passed`. PostgreSQL end-to-end tests run when `TEST_DATABASE_URL` is set; otherwise they are skipped. Never run migrations or tests against production data: `tests/conftest.py` refuses a `TEST_DATABASE_URL` whose database name does not contain `test`, and without it points the app at a closed port instead of the default `storyaudit` database.
+
+Fixture scans left in a database by older runs can be removed with `scripts/purge_test_data.py` (dry run by default; keeps every scan referenced by a real audit request):
+
+```powershell
+.venv\Scripts\python.exe scripts\purge_test_data.py
+.venv\Scripts\python.exe scripts\purge_test_data.py --apply
+```
 
 ## Real LLM
 
